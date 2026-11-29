@@ -118,9 +118,8 @@ siguientes solicitudes lo reutilizan.
 La colección de Bruno está en la carpeta `bruno/`:
 
 1. Abrir Bruno y usar **Open Collection** sobre `bruno/RecetaYa`.
-2. Elegir el environment **API Gateway (8080)**.
-3. Ejecutar las carpetas en orden: **0. Preparacion y estado**, **1. Auth y Usuarios**,
-   **2. Recetas**, **3. Inventario**, **4. Dispensacion** y **5. Flujo E2E (ordenado)**.
+2. Ejecutar primero **Login**: guarda el token en la variable `{{token}}` automáticamente.
+3. Ejecutar el resto de requests; todas usan ese token.
 
 Las rutas son las mismas que las de Postman y también pasan por `http://localhost:8080`.
 
