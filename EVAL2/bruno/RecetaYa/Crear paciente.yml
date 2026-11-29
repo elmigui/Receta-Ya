@@ -1,0 +1,21 @@
+info:
+  name: Crear paciente
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: http://localhost:8080/api/v1/pacientes
+  body:
+    type: json
+    data: '{"nPaciente":"Ana","aPaciente":"Rojas","fNacimiento":"1990-05-12","sexo":"FEMENINO","rut":"13.456.789-0","email":"ana@mail.cl","telefono":"912345678"}'
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

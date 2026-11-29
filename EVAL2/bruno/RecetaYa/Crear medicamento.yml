@@ -1,0 +1,21 @@
+info:
+  name: Crear medicamento
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: http://localhost:8080/api/v1/medicamentos
+  body:
+    type: json
+    data: '{"nMedicamento":"Paracetamol 500mg","descripcion":"Analgésico","farmaceutica":"Genfar","precio":1500,"estado":"DISPONIBLE"}'
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
