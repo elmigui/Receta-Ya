@@ -3,7 +3,7 @@
 # Uso: ./scripts/smoke-test.sh [URL_BASE]
 set -euo pipefail
 
-BASE="${1:-http://localhost:8080}"
+BASE="${1:-http://127.0.0.1:8080}"
 BASE="${BASE%/}"
 
 echo "1) Gateway: $BASE/"
