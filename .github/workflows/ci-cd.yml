@@ -1,0 +1,174 @@
+name: CI/CD RecetaYa
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: recetaya-main
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_OWNER: ${{ github.repository_owner }}
+
+jobs:
+  test:
+    name: Build y test (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [auth, recetas, inventario, dispensacion]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: recetaya
+          POSTGRES_USER: recetaya
+          POSTGRES_PASSWORD: recetaya
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U recetaya -d recetaya"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/recetaya
+      DB_USER: recetaya
+      DB_PASSWORD: recetaya
+      JWT_SECRET: le/a0Zfq6o294L2q8YrLMa7HV8YWH80Ki+MJElSH5HU=
+      JWT_EXPIRATION_MS: 3600000
+      DEMO_PASSWORD: "1234"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Permisos del wrapper
+        working-directory: EVAL3/microservicios/${{ matrix.service }}
+        run: chmod +x mvnw
+
+      - name: Compilar y probar
+        working-directory: EVAL3/microservicios/${{ matrix.service }}
+        run: ./mvnw -B -ntp verify
+
+  images:
+    name: Imagen (${{ matrix.service }})
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [auth, recetas, inventario, dispensacion]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./EVAL3/microservicios/${{ matrix.service }}
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/receta-ya-${{ matrix.service }}:latest
+            ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/receta-ya-${{ matrix.service }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  provision:
+    name: Aprovisionar SQS en AWS
+    needs: test
+    runs-on: [self-hosted, linux, x64, recetaya]
+    continue-on-error: true
+    outputs:
+      queue_url: ${{ steps.sqs.outputs.queue_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Crear cola SQS (idempotente)
+        id: sqs
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x EVAL3/scripts/provision-aws.sh
+          OUT=$(./EVAL3/scripts/provision-aws.sh)
+          echo "$OUT"
+          URL=$(printf '%s\n' "$OUT" | grep '^SQS_QUEUE_URL=' | cut -d= -f2-)
+          echo "queue_url=$URL" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Desplegar en Docker Swarm
+    needs: [images, provision]
+    runs-on: [self-hosted, linux, x64, recetaya]
+    timeout-minutes: 30
+    env:
+      POSTGRES_DB: recetaya
+      POSTGRES_USER: recetaya
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+      SQS_QUEUE_URL: ${{ needs.provision.outputs.queue_url || secrets.SQS_QUEUE_URL }}
+      AWS_REGION: us-east-1
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verificar secretos obligatorios
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$POSTGRES_PASSWORD" || { echo "::error::Falta el secret POSTGRES_PASSWORD"; exit 1; }
+          test -n "$JWT_SECRET" || { echo "::error::Falta el secret JWT_SECRET"; exit 1; }
+
+      - name: Login en GHCR
+        shell: bash
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Desplegar stack
+        shell: bash
+        run: |
+          chmod +x EVAL3/scripts/deploy-stack.sh
+          ./EVAL3/scripts/deploy-stack.sh
+
+      - name: Esperar réplicas
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            TOTAL=$(docker service ls --filter name=recetaya_ --format '{{.Replicas}}' | wc -l)
+            READY=$(docker service ls --filter name=recetaya_ --format '{{.Replicas}}' | awk -F/ '$1==$2 {c++} END {print c+0}')
+            if [ "$TOTAL" -gt 0 ] && [ "$READY" -eq "$TOTAL" ]; then
+              echo "Servicios listos: $READY/$TOTAL"
+              break
+            fi
+            echo "Esperando servicios: $READY/$TOTAL"
+            sleep 10
+          done
+          docker service ls
+
+      - name: Smoke test del gateway
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/ >/dev/null 2>&1; then break; fi
+            sleep 5
+          done
+          curl -fsS http://localhost:8080/
