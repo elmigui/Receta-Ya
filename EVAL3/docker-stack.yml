@@ -1,7 +1,6 @@
 # Stack para Docker Swarm. No usar con `docker compose up`.
 # Despliegue: docker stack deploy -c docker-stack.yml recetaya
 # Las imagenes deben existir en GHCR (las publica el pipeline CI/CD).
-name: recetaya
 
 services:
   postgres:
