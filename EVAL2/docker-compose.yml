@@ -1,0 +1,103 @@
+name: recetaya
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: recetaya-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-recetaya}
+      POSTGRES_USER: ${POSTGRES_USER:-recetaya}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - datos_recetaya:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  auth:
+    image: recetaya-auth:1.0
+    build:
+      context: ./microservicios/auth
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8080
+      DB_URL: "jdbc:postgresql://postgres:5432/recetaya"
+      DB_USER: ${POSTGRES_USER:-recetaya}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION_MS: 3600000
+      DEMO_USERNAME: admin
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-1234}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  recetas:
+    image: recetaya-recetas:1.0
+    build:
+      context: ./microservicios/recetas
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8080
+      DB_URL: "jdbc:postgresql://postgres:5432/recetaya"
+      DB_USER: ${POSTGRES_USER:-recetaya}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION_MS: 3600000
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  inventario:
+    image: recetaya-inventario:1.0
+    build:
+      context: ./microservicios/inventario
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8080
+      DB_URL: "jdbc:postgresql://postgres:5432/recetaya"
+      DB_USER: ${POSTGRES_USER:-recetaya}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION_MS: 3600000
+      RESERVAS_INTERVALO_MS: 10000
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  dispensacion:
+    image: recetaya-dispensacion:1.0
+    build:
+      context: ./microservicios/dispensacion
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8080
+      DB_URL: "jdbc:postgresql://postgres:5432/recetaya"
+      DB_USER: ${POSTGRES_USER:-recetaya}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION_MS: 3600000
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: recetaya-gateway
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - auth
+      - recetas
+      - inventario
+      - dispensacion
+
+volumes:
+  datos_recetaya:

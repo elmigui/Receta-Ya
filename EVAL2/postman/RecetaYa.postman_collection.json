@@ -1,0 +1,2281 @@
+{
+  "info": {
+    "name": "RecetaYa - API Microservicios",
+    "description": "Coleccion de pruebas de los 4 microservicios de RecetaYa (auth 8082, recetas 8083, inventario 8084, dispensacion 8085).\n\nCOMO USAR:\n1. Importar esta coleccion en Postman.\n2. (Opcional) Importar el environment 'RecetaYa - Docker (8082-8085)'.\n3. Ejecutar la carpeta '0. Preparacion y estado' o correr la coleccion completa con el Collection Runner.\n4. El login guarda el token automaticamente y el resto de requests lo usan.\n\nNOTAS:\n- Puertos por defecto: Docker Compose (8082-8085). Si ejecutas con Maven local, auth usa 8081 y los demas 8083/8084/8085.\n- El flujo E2E espera ~12s porque la reserva de stock se procesa de forma asincrona (@Scheduled cada 10s).\n- Si corres solo una carpeta, ejecuta primero '0. Preparacion y estado' para inicializar variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "authUrl", "value": "http://localhost:8082" },
+    { "key": "recetasUrl", "value": "http://localhost:8083" },
+    { "key": "inventarioUrl", "value": "http://localhost:8084" },
+    { "key": "dispensacionUrl", "value": "http://localhost:8085" },
+    { "key": "token", "value": "" },
+    { "key": "tokenMedico", "value": "" },
+    { "key": "runSuffix", "value": "" },
+    { "key": "esperaMs", "value": "12000" },
+    { "key": "rolADMIN", "value": "" },
+    { "key": "rolMEDICO", "value": "" },
+    { "key": "rolFARMACEUTICO", "value": "" },
+    { "key": "usuarioId", "value": "" },
+    { "key": "sucursalId", "value": "" },
+    { "key": "pacienteId", "value": "" },
+    { "key": "medicamentoId", "value": "" },
+    { "key": "inventarioId", "value": "" },
+    { "key": "recetaId", "value": "" },
+    { "key": "e2eSucursalId", "value": "" },
+    { "key": "e2ePacienteId", "value": "" },
+    { "key": "e2eMedicamentoId", "value": "" },
+    { "key": "e2eInventarioId", "value": "" },
+    { "key": "e2eRecetaId", "value": "" },
+    { "key": "e2eDispensacionId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Preparacion y estado",
+      "description": "Inicializa variables y verifica que los 4 servicios esten arriba (endpoints publicos, sin token).",
+      "item": [
+        {
+          "name": "Inicializar variables (runSuffix)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('runSuffix', Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('runSuffix generado', () => pm.expect(pm.collectionVariables.get('runSuffix')).to.not.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/publico/estado",
+              "host": ["{{authUrl}}"],
+              "path": ["api", "publico", "estado"]
+            },
+            "auth": { "type": "noauth" },
+            "description": "Genera un sufijo unico (epoch) para que las entidades creadas no choquen entre ejecuciones."
+          },
+          "response": []
+        },
+        {
+          "name": "Estado auth (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/publico/estado",
+              "host": ["{{authUrl}}"],
+              "path": ["api", "publico", "estado"]
+            },
+            "auth": { "type": "noauth" }
+          },
+          "response": []
+        },
+        {
+          "name": "Estado recetas (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/publico/estado",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "publico", "estado"]
+            },
+            "auth": { "type": "noauth" }
+          },
+          "response": []
+        },
+        {
+          "name": "Estado inventario (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/publico/estado",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "publico", "estado"]
+            },
+            "auth": { "type": "noauth" }
+          },
+          "response": []
+        },
+        {
+          "name": "Estado dispensacion (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{dispensacionUrl}}/api/publico/estado",
+              "host": ["{{dispensacionUrl}}"],
+              "path": ["api", "publico", "estado"]
+            },
+            "auth": { "type": "noauth" }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1. Auth y Usuarios",
+      "description": "Login, roles y CRUD de usuarios (ADMIN). Incluye errores 400/401/403/404/409.",
+      "item": [
+        {
+          "name": "Login admin (exito 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Token presente', () => pm.expect(data.token).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('token', data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"admin\",\"password\":\"1234\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{authUrl}}/auth/login",
+              "host": ["{{authUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "auth": { "type": "noauth" }
+          },
+          "response": []
+        },
+        {
+          "name": "Login credenciales invalidas (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"admin\",\"password\":\"incorrecta\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{authUrl}}/auth/login",
+              "host": ["{{authUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "auth": { "type": "noauth" }
+          },
+          "response": []
+        },
+        {
+          "name": "Login sin password (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"admin\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{authUrl}}/auth/login",
+              "host": ["{{authUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "auth": { "type": "noauth" }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar roles (captura IDs)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const roles = pm.response.json();",
+                  "const setRol = (nombre) => { const r = roles.find(x => (x.nRol || '').toUpperCase() === nombre); if (r) pm.collectionVariables.set('rol' + nombre, r.id); };",
+                  "setRol('ADMIN'); setRol('MEDICO'); setRol('FARMACEUTICO');",
+                  "pm.test('Rol MEDICO capturado', () => pm.expect(pm.collectionVariables.get('rolMEDICO')).to.not.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/v1/roles",
+              "host": ["{{authUrl}}"],
+              "path": ["api", "v1", "roles"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar usuarios (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/v1/usuarios",
+              "host": ["{{authUrl}}"],
+              "path": ["api", "v1", "usuarios"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear usuario MEDICO (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set('usuarioId', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nUsuario\":\"medico_{{runSuffix}}\",\"aUsuario\":\"Demo\",\"email\":\"medico_{{runSuffix}}@recetaya.cl\",\"password\":\"1234\",\"rut\":\"22.{{runSuffix}}\",\"idRol\":{{rolMEDICO}}}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{authUrl}}/api/v1/usuarios",
+              "host": ["{{authUrl}}"],
+              "path": ["api", "v1", "usuarios"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear usuario duplicado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 409', () => pm.response.to.have.status(409));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nUsuario\":\"medico_{{runSuffix}}\",\"aUsuario\":\"Demo\",\"email\":\"medico_{{runSuffix}}@recetaya.cl\",\"password\":\"1234\",\"rut\":\"22.{{runSuffix}}\",\"idRol\":{{rolMEDICO}}}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{authUrl}}/api/v1/usuarios",
+              "host": ["{{authUrl}}"],
+              "path": ["api", "v1", "usuarios"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener usuario por ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/v1/usuarios/{{usuarioId}}",
+              "host": ["{{authUrl}}"],
+              "path": ["api", "v1", "usuarios", "{{usuarioId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar usuario (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nUsuario\":\"medico_{{runSuffix}}\",\"aUsuario\":\"Demo Actualizado\",\"email\":\"medico_{{runSuffix}}@recetaya.cl\",\"password\":\"\",\"rut\":\"22.{{runSuffix}}\",\"idRol\":{{rolMEDICO}}}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{authUrl}}/api/v1/usuarios/{{usuarioId}}",
+              "host": ["{{authUrl}}"],
+              "path": ["api", "v1", "usuarios", "{{usuarioId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login medico (captura tokenMedico)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set('tokenMedico', data.token);",
+                  "pm.test('tokenMedico capturado', () => pm.expect(pm.collectionVariables.get('tokenMedico')).to.not.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"medico_{{runSuffix}}\",\"password\":\"1234\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{authUrl}}/auth/login",
+              "host": ["{{authUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "auth": { "type": "noauth" }
+          },
+          "response": []
+        },
+        {
+          "name": "ERROR usuarios sin token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/v1/usuarios",
+              "host": ["{{authUrl}}"],
+              "path": ["api", "v1", "usuarios"]
+            },
+            "auth": { "type": "noauth" }
+          },
+          "response": []
+        },
+        {
+          "name": "ERROR usuarios con rol no-admin (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 403', () => pm.response.to.have.status(403));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/v1/usuarios",
+              "host": ["{{authUrl}}"],
+              "path": ["api", "v1", "usuarios"]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{tokenMedico}}", "type": "string" }]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ERROR usuario inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/v1/usuarios/999999",
+              "host": ["{{authUrl}}"],
+              "path": ["api", "v1", "usuarios", "999999"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar usuario (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/v1/usuarios/{{usuarioId}}",
+              "host": ["{{authUrl}}"],
+              "path": ["api", "v1", "usuarios", "{{usuarioId}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Recetas",
+      "description": "CRUD de sucursales, pacientes y recetas + consulta de reservas. Incluye errores 400/404/409.",
+      "item": [
+        {
+          "name": "Crear sucursal (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('sucursalId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nSucursal\":\"Sucursal CRUD {{runSuffix}}\",\"direccion\":\"Av. Demo 123\",\"fApertura\":\"2025-01-15\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/sucursales",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "sucursales"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar sucursales (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/sucursales",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "sucursales"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener sucursal por ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/sucursales/{{sucursalId}}",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "sucursales", "{{sucursalId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar sucursal (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nSucursal\":\"Sucursal CRUD {{runSuffix}}\",\"direccion\":\"Av. Demo 999\",\"fApertura\":\"2025-01-15\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/sucursales/{{sucursalId}}",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "sucursales", "{{sucursalId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear paciente (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('pacienteId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nPaciente\":\"Paciente\",\"aPaciente\":\"CRUD {{runSuffix}}\",\"fNacimiento\":\"1990-05-10\",\"rut\":\"CRUD-{{runSuffix}}\",\"email\":\"paciente_{{runSuffix}}@mail.cl\",\"telefono\":\"+56911111111\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/pacientes",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "pacientes"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar pacientes (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/pacientes",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "pacientes"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener paciente por ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/pacientes/{{pacienteId}}",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "pacientes", "{{pacienteId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar paciente (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nPaciente\":\"Paciente\",\"aPaciente\":\"CRUD Actualizado {{runSuffix}}\",\"fNacimiento\":\"1990-05-10\",\"rut\":\"CRUD-{{runSuffix}}\",\"email\":\"paciente_{{runSuffix}}@mail.cl\",\"telefono\":\"+56922222222\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/pacientes/{{pacienteId}}",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "pacientes", "{{pacienteId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ERROR paciente RUT duplicado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 409', () => pm.response.to.have.status(409));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nPaciente\":\"Paciente\",\"aPaciente\":\"CRUD {{runSuffix}}\",\"fNacimiento\":\"1990-05-10\",\"rut\":\"CRUD-{{runSuffix}}\",\"email\":\"paciente_{{runSuffix}}@mail.cl\",\"telefono\":\"+56911111111\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/pacientes",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "pacientes"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Emitir receta (201 PENDIENTE_RESERVA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set('recetaId', data.id);",
+                  "pm.test('Estado PENDIENTE_RESERVA', () => pm.expect(data.estado).to.eql('PENDIENTE_RESERVA'));",
+                  "pm.test('Codigo REC-', () => pm.expect(data.codigo).to.match(/^REC-/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idPaciente\":{{pacienteId}},\"idSucursal\":{{sucursalId}},\"idMedico\":1,\"observacion\":\"Demo CRUD\",\"detalles\":[{\"cantidad\":1,\"indicaciones\":\"Cada 8 horas\",\"medicamentoId\":1}]}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/recetas",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "recetas"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar recetas (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/recetas",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "recetas"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener receta por ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/recetas/{{recetaId}}",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "recetas", "{{recetaId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar receta (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idPaciente\":{{pacienteId}},\"idSucursal\":{{sucursalId}},\"idMedico\":1,\"observacion\":\"Demo CRUD actualizado\",\"detalles\":[{\"cantidad\":1,\"indicaciones\":\"Cada 12 horas\",\"medicamentoId\":1}]}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/recetas/{{recetaId}}",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "recetas", "{{recetaId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar reservas recetas (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/reservas",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "reservas"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar reservas pendientes recetas (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/reservas/pendientes",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "reservas", "pendientes"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ERROR receta inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/recetas/999999",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "recetas", "999999"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ERROR emitir receta sin detalles (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idPaciente\":{{pacienteId}},\"idSucursal\":{{sucursalId}},\"idMedico\":1,\"detalles\":[]}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/recetas",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "recetas"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ERROR emitir receta paciente inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idPaciente\":999999,\"idSucursal\":{{sucursalId}},\"idMedico\":1,\"detalles\":[{\"cantidad\":1,\"medicamentoId\":1}]}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/recetas",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "recetas"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar receta (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/recetas/{{recetaId}}",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "recetas", "{{recetaId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar paciente (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/pacientes/{{pacienteId}}",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "pacientes", "{{pacienteId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar sucursal (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/sucursales/{{sucursalId}}",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "sucursales", "{{sucursalId}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Inventario",
+      "description": "CRUD de medicamentos e inventarios + consulta de reservas procesadas por el scheduler. Incluye errores 400/404/409.",
+      "item": [
+        {
+          "name": "Crear medicamento (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('medicamentoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nMedicamento\":\"Medicamento CRUD {{runSuffix}}\",\"descripcion\":\"Demo\",\"farmaceutica\":\"DemoLab\",\"precio\":1990}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/medicamentos",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "medicamentos"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar medicamentos (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/medicamentos",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "medicamentos"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener medicamento por ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/medicamentos/{{medicamentoId}}",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "medicamentos", "{{medicamentoId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar medicamento (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nMedicamento\":\"Medicamento CRUD {{runSuffix}}\",\"descripcion\":\"Demo actualizado\",\"farmaceutica\":\"DemoLab\",\"precio\":2590}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/medicamentos/{{medicamentoId}}",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "medicamentos", "{{medicamentoId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ERROR medicamento duplicado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 409', () => pm.response.to.have.status(409));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nMedicamento\":\"Medicamento CRUD {{runSuffix}}\",\"precio\":1990}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/medicamentos",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "medicamentos"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ERROR medicamento precio negativo (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nMedicamento\":\"Negativo {{runSuffix}}\",\"precio\":-5}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/medicamentos",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "medicamentos"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear inventario (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('inventarioId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"medicamentoId\":{{medicamentoId}},\"sucursalId\":1,\"stockDisponible\":10,\"stockReservado\":0}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/inventarios",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "inventarios"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar inventarios (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/inventarios",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "inventarios"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener inventario por ID (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/inventarios/{{inventarioId}}",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "inventarios", "{{inventarioId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Inventario por sucursal (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/inventarios/sucursal/1",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "inventarios", "sucursal", "1"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar inventario medicamento+sucursal (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/inventarios/buscar?medicamentoId={{medicamentoId}}&sucursalId=1",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "inventarios", "buscar"],
+              "query": [
+                { "key": "medicamentoId", "value": "{{medicamentoId}}" },
+                { "key": "sucursalId", "value": "1" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar inventario (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"medicamentoId\":{{medicamentoId}},\"sucursalId\":1,\"stockDisponible\":25,\"stockReservado\":0}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/inventarios/{{inventarioId}}",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "inventarios", "{{inventarioId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ERROR inventario duplicado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 409', () => pm.response.to.have.status(409));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"medicamentoId\":{{medicamentoId}},\"sucursalId\":1,\"stockDisponible\":10,\"stockReservado\":0}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/inventarios",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "inventarios"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ERROR inventario stock negativo (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"medicamentoId\":{{medicamentoId}},\"sucursalId\":2,\"stockDisponible\":-1}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/inventarios",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "inventarios"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ERROR inventario inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/inventarios/999999",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "inventarios", "999999"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar reservas inventario (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/reservas",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "reservas"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reservas pendientes (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/reservas/pendientes",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "reservas", "pendientes"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reservas procesadas (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/reservas/procesadas",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "reservas", "procesadas"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reservas fallidas (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/reservas/fallidas",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "reservas", "fallidas"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar inventario (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/inventarios/{{inventarioId}}",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "inventarios", "{{inventarioId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar medicamento (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/medicamentos/{{medicamentoId}}",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "medicamentos", "{{medicamentoId}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Dispensacion",
+      "description": "Consultas y casos de error de dispensacion. El flujo completo (exito) esta en la carpeta 5.",
+      "item": [
+        {
+          "name": "Listar dispensaciones (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{dispensacionUrl}}/api/v1/dispensaciones",
+              "host": ["{{dispensacionUrl}}"],
+              "path": ["api", "v1", "dispensaciones"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ERROR dispensar receta inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"recetaId\":999999,\"idFarmaceutico\":1}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{dispensacionUrl}}/api/v1/dispensaciones",
+              "host": ["{{dispensacionUrl}}"],
+              "path": ["api", "v1", "dispensaciones"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ERROR dispensar sin recetaId (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idFarmaceutico\":1}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{dispensacionUrl}}/api/v1/dispensaciones",
+              "host": ["{{dispensacionUrl}}"],
+              "path": ["api", "v1", "dispensaciones"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Flujo E2E (ordenado)",
+      "description": "Flujo completo receta -> reserva asincrona -> dispensacion. Ejecutar en orden (Collection Runner). Espera ~12s por el scheduler de inventario.",
+      "item": [
+        {
+          "name": "E2E - Login admin (200)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.collectionVariables.set('runSuffix', Date.now());"]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"admin\",\"password\":\"1234\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{authUrl}}/auth/login",
+              "host": ["{{authUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "auth": { "type": "noauth" }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Roles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/v1/roles",
+              "host": ["{{authUrl}}"],
+              "path": ["api", "v1", "roles"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Crear sucursal (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('e2eSucursalId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nSucursal\":\"Sucursal E2E {{runSuffix}}\",\"direccion\":\"Calle E2E 456\",\"fApertura\":\"2025-02-01\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/sucursales",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "sucursales"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Crear paciente (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('e2ePacienteId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nPaciente\":\"Paciente\",\"aPaciente\":\"E2E {{runSuffix}}\",\"fNacimiento\":\"1985-03-20\",\"rut\":\"E2E-{{runSuffix}}\",\"email\":\"e2e_{{runSuffix}}@mail.cl\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/pacientes",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "pacientes"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Crear medicamento (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('e2eMedicamentoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nMedicamento\":\"Medicamento E2E {{runSuffix}}\",\"precio\":2500}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/medicamentos",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "medicamentos"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Crear inventario stock 10 (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('e2eInventarioId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"medicamentoId\":{{e2eMedicamentoId}},\"sucursalId\":{{e2eSucursalId}},\"stockDisponible\":10,\"stockReservado\":0}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/inventarios",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "inventarios"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Emitir receta cantidad 2 (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set('e2eRecetaId', data.id);",
+                  "pm.test('Estado PENDIENTE_RESERVA', () => pm.expect(data.estado).to.eql('PENDIENTE_RESERVA'));",
+                  "pm.test('Codigo REC-', () => pm.expect(data.codigo).to.match(/^REC-/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"idPaciente\":{{e2ePacienteId}},\"idSucursal\":{{e2eSucursalId}},\"idMedico\":1,\"observacion\":\"Flujo E2E\",\"detalles\":[{\"cantidad\":2,\"indicaciones\":\"Cada 12 horas\",\"medicamentoId\":{{e2eMedicamentoId}}}]}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/recetas",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "recetas"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Esperar 12s (procesamiento asincrono)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ms = Number(pm.collectionVariables.get('esperaMs') || 12000);",
+                  "const start = Date.now();",
+                  "while (Date.now() - start < ms) { /* espera bloqueante */ }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/publico/estado",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "publico", "estado"]
+            },
+            "auth": { "type": "noauth" }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Reserva procesada (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/reservas/procesadas",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "reservas", "procesadas"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Receta RESERVADA (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Estado RESERVADA', () => pm.expect(pm.response.json().estado).to.eql('RESERVADA'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/recetas/{{e2eRecetaId}}",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "recetas", "{{e2eRecetaId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Inventario 8 disponibles / 2 reservados (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('stockDisponible = 8', () => pm.expect(data.stockDisponible).to.eql(8));",
+                  "pm.test('stockReservado = 2', () => pm.expect(data.stockReservado).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/inventarios/{{e2eInventarioId}}",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "inventarios", "{{e2eInventarioId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Dispensar receta (201 REALIZADA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set('e2eDispensacionId', data.id);",
+                  "pm.test('Estado REALIZADA', () => pm.expect(data.estado).to.eql('REALIZADA'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"recetaId\":{{e2eRecetaId}},\"idFarmaceutico\":1}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{dispensacionUrl}}/api/v1/dispensaciones",
+              "host": ["{{dispensacionUrl}}"],
+              "path": ["api", "v1", "dispensaciones"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Inventario tras dispensar 8/0 (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('stockDisponible = 8', () => pm.expect(data.stockDisponible).to.eql(8));",
+                  "pm.test('stockReservado = 0', () => pm.expect(data.stockReservado).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/inventarios/{{e2eInventarioId}}",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "inventarios", "{{e2eInventarioId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Receta DISPENSADA (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Estado DISPENSADA', () => pm.expect(pm.response.json().estado).to.eql('DISPENSADA'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/recetas/{{e2eRecetaId}}",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "recetas", "{{e2eRecetaId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - ERROR dispensar repetido (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 409', () => pm.response.to.have.status(409));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"recetaId\":{{e2eRecetaId}},\"idFarmaceutico\":1}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{dispensacionUrl}}/api/v1/dispensaciones",
+              "host": ["{{dispensacionUrl}}"],
+              "path": ["api", "v1", "dispensaciones"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Anular dispensacion (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Estado ANULADA', () => pm.expect(pm.response.json().estado).to.eql('ANULADA'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\":\"ANULADA\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{dispensacionUrl}}/api/v1/dispensaciones/{{e2eDispensacionId}}",
+              "host": ["{{dispensacionUrl}}"],
+              "path": ["api", "v1", "dispensaciones", "{{e2eDispensacionId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Eliminar dispensacion (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{dispensacionUrl}}/api/v1/dispensaciones/{{e2eDispensacionId}}",
+              "host": ["{{dispensacionUrl}}"],
+              "path": ["api", "v1", "dispensaciones", "{{e2eDispensacionId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Cleanup: eliminar receta (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/recetas/{{e2eRecetaId}}",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "recetas", "{{e2eRecetaId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Cleanup: eliminar inventario (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/inventarios/{{e2eInventarioId}}",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "inventarios", "{{e2eInventarioId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Cleanup: eliminar medicamento (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{inventarioUrl}}/api/v1/medicamentos/{{e2eMedicamentoId}}",
+              "host": ["{{inventarioUrl}}"],
+              "path": ["api", "v1", "medicamentos", "{{e2eMedicamentoId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Cleanup: eliminar paciente (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/pacientes/{{e2ePacienteId}}",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "pacientes", "{{e2ePacienteId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "E2E - Cleanup: eliminar sucursal (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{recetasUrl}}/api/v1/sucursales/{{e2eSucursalId}}",
+              "host": ["{{recetasUrl}}"],
+              "path": ["api", "v1", "sucursales", "{{e2eSucursalId}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
