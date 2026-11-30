@@ -1790,7 +1790,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\"nPaciente\":\"Paciente\",\"aPaciente\":\"E2E {{runSuffix}}\",\"fNacimiento\":\"1985-03-20\",\"rut\":\"E2E-{{runSuffix}}\",\"email\":\"e2e_{{runSuffix}}@mail.cl\"}",
+              "raw": "{\"nPaciente\":\"Paciente\",\"aPaciente\":\"E2E {{runSuffix}}\",\"fNacimiento\":\"1985-03-20\",\"rut\":\"{{runSuffix}}\",\"email\":\"e2e_{{runSuffix}}@mail.cl\"}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
